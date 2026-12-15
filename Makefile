@@ -63,6 +63,33 @@ OBJDUMP = $(TOOLPREFIX)objdump
 # Deterministic builds.
 DETFLAGS = -ffile-prefix-map=$(CURDIR)=.
 
+SCHEDULER ?= RR
+TRACE ?= 0
+
+ifeq ($(SCHEDULER),MLFQ)
+  SCHED_CFLAGS = -DSCHEDULER_MLFQ
+else ifeq ($(SCHEDULER),RR)
+  SCHED_CFLAGS = -DSCHEDULER_RR
+else
+  $(error SCHEDULER invalido: use RR o MLFQ)
+endif
+
+ifeq ($(TRACE),1)
+  TRACE_CFLAGS = -DTRACE_ENABLED=1
+else ifeq ($(TRACE),0)
+  TRACE_CFLAGS = -DTRACE_ENABLED=0
+else
+  $(error TRACE invalido: use 0 o 1)
+endif
+
+ifeq ($(TRACE),1)
+  TRACE_CFLAGS = -DTRACE_ENABLED=1
+else ifeq ($(TRACE),0)
+  TRACE_CFLAGS = -DTRACE_ENABLED=0
+else
+  $(error TRACE invalido: use 0 o 1)
+endif
+
 CFLAGS = -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2
 CFLAGS += $(DETFLAGS)
 CFLAGS += -march=rv64gc
@@ -78,7 +105,8 @@ CFLAGS += -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin
 CFLAGS += -fno-builtin-free
 CFLAGS += -fno-builtin-memcpy -Wno-main
 CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
-CFLAGS += -I.
+CFLAGS += -I. $(SCHED_CFLAGS) $(TRACE_CFLAGS)
+CFLAGS += $(SCHEDULER_CFLAGS) $(TRACE_CFLAGS)
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 
 # Disable PIE when possible (for Ubuntu 16.10 toolchain)
@@ -132,6 +160,7 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 
 UPROGS=\
 	$U/_cat\
+	$U/_mlfqtest\
 	$U/_echo\
 	$U/_forktest\
 	$U/_grep\
